@@ -1,0 +1,505 @@
+ 
+ // ==UserScript==
+ // @name         Narrow One - Christmas UI Customizer
+ // @namespace    NarrowOne.Christmas
+ // @version      2.0
+ // @description  Christmas UI Customizer for Narrow One
+ // @author       ChatGPT
+ // @match        https://narrow.one/*
+ // @grant        none
+ // @run-at       document-idle
+ // ==/UserScript==
+
+(function () {
+    'use strict';
+
+    const KEY = 'n1ChristmasThemeV2';
+
+    const defaults = {
+        bg: '#153b2b',
+        text: '#fff8e9',
+        glow: '#e5bd55',
+        radius: 14,
+        snow: true,
+        preset: 'Christmas Classic'
+    };
+
+    let settings = { ...defaults };
+
+    try {
+        settings = {
+            ...defaults,
+            ...JSON.parse(localStorage.getItem(KEY) || '{}')
+        };
+    } catch (e) {}
+
+    const selectors = [
+        '.dialog-button',
+        '.itemsTable',
+        '.dialog-select-input',
+        '.main-menu-button',
+        'button.main-menu-corner-profile',
+        '.menu-buttons-container',
+        '.ownedCoinsContainer',
+        '.shopItem',
+        '.chat-container',
+        '.dialog-text-input',
+        '.health-ui-container',
+        '.health-ui-heart',
+        '.shop-skin-selection-list',
+        '.join-squad-input',
+        '.coin-count-text',
+        '.settings-group-header',
+        '.playersListTeam.wrinkledPaper',
+        '.playersListContainer thead',
+        '.chat-log-container',
+        '.elimination-score-container',
+        '.corner-stats-container',
+        '.dialog-checkbox-input',
+        '.dialog-toggle-input',
+        '.dialog',
+        '.profile-stat',
+        '.linked-accounts > div',
+        '.weaponSelectionDialog',
+        '.squad-players-list',
+        '.dialog-select-wrapper',
+        '.dialog-color-input',
+        '.shop-skin-selection-list'
+    ];
+
+    const style = document.createElement('style');
+    style.id = 'n1-christmas-styles';
+
+    const presets = {
+        'Christmas Classic': {
+            bg: '#153b2b',
+            text: '#fff8e9',
+            glow: '#e5bd55'
+        },
+        'Santa Red': {
+            bg: '#681b25',
+            text: '#fffafa',
+            glow: '#ff5555'
+        },
+        'Frozen Christmas': {
+            bg: '#172c48',
+            text: '#f1f8ff',
+            glow: '#9ce8ff'
+        },
+        'Golden Christmas': {
+            bg: '#403019',
+            text: '#fff2c5',
+            glow: '#ffd166'
+        },
+        'Midnight Christmas': {
+            bg: '#101c2e',
+            text: '#ffffff',
+            glow: '#32c9a0'
+        }
+    };
+
+    function save() {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(settings));
+        } catch (e) {}
+    }
+
+    function applyStyles() {
+        const bg = settings.bg;
+        const text = settings.text;
+        const glow = settings.glow;
+        const radius = Number(settings.radius);
+
+        const css = `
+            :root {
+                --xmas-bg: ${bg};
+                --xmas-text: ${text};
+                --xmas-glow: ${glow};
+                --xmas-radius: ${radius}px;
+            }
+
+            ${selectors.join(',')} {
+                background-color: var(--xmas-bg) !important;
+                color: var(--xmas-text) !important;
+                border-color: var(--xmas-glow) !important;
+                border-radius: var(--xmas-radius) !important;
+                box-shadow: 0 0 8px color-mix(
+                    in srgb, var(--xmas-glow) 30%, transparent
+                ) !important;
+            }
+
+            .main-menu-button {
+                background: linear-gradient(
+                    135deg, #c62828, #821b25
+                ) !important;
+                color: white !important;
+                border: 2px solid #e5bd55 !important;
+                border-radius: var(--xmas-radius) !important;
+            }
+
+            .main-menu-button:nth-child(even) {
+                background: linear-gradient(
+                    135deg, #247a4c, #10432c
+                ) !important;
+            }
+
+            .dialog-button {
+                background: linear-gradient(
+                    135deg, #b72c30, #771d29
+                ) !important;
+                color: white !important;
+                border: 1px solid #e5bd55 !important;
+            }
+
+            .settings-group-header {
+                color: var(--xmas-glow) !important;
+            }
+
+            .coin-count-text {
+                color: #ffd166 !important;
+                text-shadow: 0 0 8px #e5bd5577 !important;
+            }
+
+            .health-ui-heart {
+                filter: drop-shadow(0 0 4px #ff3333);
+            }
+
+            input::placeholder {
+                color: var(--xmas-text) !important;
+                opacity: .65;
+            }
+
+            input[type="range"] {
+                accent-color: var(--xmas-glow) !important;
+            }
+
+            input[type="checkbox"] {
+                accent-color: #c62828 !important;
+            }
+
+            #n1-xmas-panel button {
+                cursor: pointer;
+            }
+
+            @media(max-width:600px) {
+                #n1-xmas-panel {
+                    width: min(90vw, 360px) !important;
+                    max-height: 82dvh;
+                    overflow-y: auto;
+                    padding: 18px !important;
+                }
+
+                #n1-xmas-panel label {
+                    flex-wrap: wrap;
+                }
+            }
+        `;
+
+        style.textContent = css;
+
+        if (!style.isConnected) {
+            document.head.appendChild(style);
+        }
+
+        updateSnow();
+    }
+
+    // Snowfall effect
+    let snowCanvas = null;
+    let snowAnimation = null;
+    let flakes = [];
+    let ctx = null;
+
+    function updateSnow() {
+        if (!settings.snow) {
+            if (snowCanvas) snowCanvas.remove();
+            snowCanvas = null;
+            if (snowAnimation) cancelAnimationFrame(snowAnimation);
+            snowAnimation = null;
+            return;
+        }
+
+        if (snowCanvas) return;
+        if (!document.body) return;
+
+        snowCanvas = document.createElement('canvas');
+        snowCanvas.id = 'n1-xmas-snow';
+
+        Object.assign(snowCanvas.style, {
+            position: 'fixed',
+            inset: '0',
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: '9990'
+        });
+
+        document.body.appendChild(snowCanvas);
+        ctx = snowCanvas.getContext('2d');
+
+        let w = 0;
+        let h = 0;
+
+        function resize() {
+            const dpr = Math.min(devicePixelRatio || 1, 2);
+            w = innerWidth;
+            h = innerHeight;
+            snowCanvas.width = w * dpr;
+            snowCanvas.height = h * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const count = w < 600 ? 30 : 75;
+
+            flakes = Array.from({ length: count }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: Math.random() * 2 + 1,
+                speed: Math.random() * .8 + .3
+            }));
+        }
+
+        function draw() {
+            if (!snowCanvas || !settings.snow) return;
+
+            ctx.clearRect(0, 0, w, h);
+
+            flakes.forEach(f => {
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,.75)';
+                ctx.fill();
+
+                f.y += f.speed;
+                f.x += Math.sin(f.y / 35) * .3;
+
+                if (f.y > h) {
+                    f.y = -5;
+                    f.x = Math.random() * w;
+                }
+            });
+
+            snowAnimation = requestAnimationFrame(draw);
+        }
+
+        resize();
+        window.addEventListener('resize', resize);
+        draw();
+    }
+
+    // Floating Christmas button
+    function createLauncher() {
+        if (document.getElementById('n1-xmas-launcher')) return;
+
+        const btn = document.createElement('button');
+        btn.id = 'n1-xmas-launcher';
+        btn.textContent = '🎄';
+
+        Object.assign(btn.style, {
+            position: 'fixed',
+            bottom: '18px',
+            right: '16px',
+            width: '48px',
+            height: '48px',
+            borderRadius: '50%',
+            border: '2px solid #e5bd55',
+            background: '#176b45',
+            color: 'white',
+            fontSize: '23px',
+            cursor: 'pointer',
+            zIndex: '99999',
+            boxShadow: '0 0 12px #e5bd5580'
+        });
+
+        btn.addEventListener('click', showMenu);
+        document.body.appendChild(btn);
+    }
+
+    function showMenu() {
+        if (document.getElementById('n1-xmas-panel')) return;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'n1-xmas-panel-overlay';
+
+        Object.assign(overlay.style, {
+            position: 'fixed',
+            inset: '0',
+            zIndex: '100000',
+            background: '#000b',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '12px',
+            fontFamily: 'Arial,sans-serif'
+        });
+
+        const panel = document.createElement('div');
+        panel.id = 'n1-xmas-panel';
+
+        Object.assign(panel.style, {
+            width: 'min(410px, 90vw)',
+            padding: '24px',
+            background: '#142c23',
+            color: '#fff',
+            border: '2px solid #e5bd55',
+            borderRadius: '18px',
+            boxShadow: '0 0 25px #d8a83c77',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px'
+        });
+
+        panel.innerHTML = `
+            <h2 style="margin:0;color:#e5bd55">
+                🎄 Christmas Customizer
+            </h2>
+
+            <label>
+                Theme Preset
+                <select id="x-preset" style="width:100%;padding:9px;margin-top:5px">
+                    ${Object.keys(presets).map(p =>
+                        `<option>${p}</option>`
+                    ).join('')}
+                </select>
+            </label>
+
+            <label>Background
+                <input type="color" id="x-bg" style="width:100%;height:36px">
+            </label>
+
+            <label>Text Colour
+                <input type="color" id="x-text" style="width:100%;height:36px">
+            </label>
+
+            <label>Glow Colour
+                <input type="color" id="x-glow" style="width:100%;height:36px">
+            </label>
+
+            <label>
+                Border Roundness:
+                <span id="x-radius-value"></span>
+                <input type="range" id="x-radius" min="0" max="35" style="width:100%">
+            </label>
+
+            <label style="display:flex;gap:10px;align-items:center">
+                <input type="checkbox" id="x-snow">
+                ❄️ Enable Snowfall
+            </label>
+
+            <div style="display:flex;gap:10px">
+                <button id="x-save" style="flex:1;padding:12px;background:#176b45;color:white;border:1px solid #e5bd55;border-radius:8px;font-weight:bold">
+                    💾 Save
+                </button>
+                <button id="x-close" style="flex:1;padding:12px;background:#a5252d;color:white;border:1px solid #e5bd55;border-radius:8px">
+                    Close
+                </button>
+            </div>
+
+            <button id="x-reset" style="padding:9px;background:#333;color:white;border:1px solid #888;border-radius:8px">
+                ↺ Reset Theme
+            </button>
+        `;
+
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+
+        const $ = id => panel.querySelector('#' + id);
+
+        function loadControls() {
+            $('x-preset').value = settings.preset;
+            $('x-bg').value = settings.bg;
+            $('x-text').value = settings.text;
+            $('x-glow').value = settings.glow;
+            $('x-radius').value = settings.radius;
+            $('x-radius-value').textContent = settings.radius + 'px';
+            $('x-snow').checked = settings.snow;
+        }
+
+        $('x-preset').addEventListener('change', () => {
+            const preset = presets[$('x-preset').value];
+            settings = {
+                ...settings,
+                ...preset,
+                preset: $('x-preset').value
+            };
+            loadControls();
+        });
+
+        $('x-radius').addEventListener('input', () => {
+            $('x-radius-value').textContent =
+                $('x-radius').value + 'px';
+        });
+
+        $('x-close').onclick = () => overlay.remove();
+
+        $('x-save').onclick = () => {
+            settings.bg = $('x-bg').value;
+            settings.text = $('x-text').value;
+            settings.glow = $('x-glow').value;
+            settings.radius = Number($('x-radius').value);
+            settings.snow = $('x-snow').checked;
+            settings.preset = $('x-preset').value;
+
+            save();
+            applyStyles();
+            overlay.remove();
+        };
+
+        $('x-reset').onclick = () => {
+            settings = { ...defaults };
+            loadControls();
+        };
+
+        overlay.addEventListener('click', e => {
+            if (e.target === overlay) overlay.remove();
+        });
+
+        loadControls();
+    }
+
+    // Keyboard shortcut for laptop.
+    document.addEventListener('keydown', e => {
+        if (
+            e.key === '/' &&
+            !e.repeat &&
+            !/INPUT|TEXTAREA|SELECT/.test(
+                document.activeElement.tagName
+            ) &&
+            !document.activeElement.isContentEditable
+        ) {
+            e.preventDefault();
+            showMenu();
+        }
+
+        if (e.key === 'Escape') {
+            document.getElementById(
+                'n1-xmas-panel-overlay'
+            )?.remove();
+        }
+    });
+
+    function initialize() {
+        applyStyles();
+        createLauncher();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, {
+            once: true
+        });
+    } else {
+        initialize();
+    }
+
+    // Reapply styles when game UI changes.
+    const observer = new MutationObserver(() => {
+        if (!document.getElementById('n1-xmas-launcher')) {
+            createLauncher();
+        }
+    });
+
+    observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true
+    });
+
+})();
