@@ -1,0 +1,23 @@
+// ==UserScript==
+// @name         RA | Rainbow Arrow Trail
+// @namespace    RA.RainbowArrowTrail
+// @version      1.0
+// @description  Rainbow arrow trail effect for Narrow.One
+// @author       RA
+// @match        https://narrow.one/*
+// @grant        unsafeWindow
+// @run-at       document-start
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    const originalNow = unsafeWindow.Date.now;
+
+    unsafeWindow.Date.now = function () {
+        return new Date(
+            Date.UTC(2024, 4, 11, 12)
+        ).getTime();
+    };
+
+})();
