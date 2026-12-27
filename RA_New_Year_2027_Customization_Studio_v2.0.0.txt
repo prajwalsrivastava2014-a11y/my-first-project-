@@ -1,0 +1,597 @@
+// ==UserScript==
+// @name         RA New Year 2027 - Navy Gold Elite UI
+// @namespace    RA.NewYear2027
+// @version      2.0.0
+// @description  Customizable New Year menu studio: colors, buttons, glow, particles and presets.
+// @match        https://narrow.one/*
+// @match        https://*.narrow.one/*
+// @match        https://narrow-one.com/*
+// @match        https://*.narrow-one.com/*
+// @grant        none
+// @run-at       document-end
+// ==/UserScript==
+
+(() => {
+  'use strict';
+
+  const ROOT_ID = 'ra-ny2027-root';
+  if (document.getElementById(ROOT_ID)) return;
+
+  const STORAGE_KEY = 'RA-NewYear-2027-Theme';
+  let enabled = true;
+  try { enabled = localStorage.getItem(STORAGE_KEY) !== 'false'; } catch (_) {}
+
+  const menu = '.menu-buttons-container';
+  const rows = `${menu} > .main-menu-button-container`;
+  const buttons = `${rows} > button.main-menu-button`;
+  const themedDialogs = ':is(.dialog,#sm2-panel,#cursePanel,#christmasPopup,#narrowSpotifyPanel > div,[role="dialog"])';
+
+  const style = document.createElement('style');
+  style.id = 'ra-ny2027-theme-style';
+  style.textContent = `
+    :root {
+      --ra-gold: #e8c66b;
+      --ra-gold-bright: #ffe9a3;
+      --ra-gold-dark: #92702b;
+      --ra-navy: #071426;
+      --ra-navy-2: #10243c;
+      --ra-navy-3: #183452;
+      --ra-custom-bg: #071426;
+      --ra-custom-button: #10243c;
+      --ra-custom-accent: #e8c66b;
+      --ra-custom-text: #fff5d8;
+      --ra-custom-glow: 8px;
+      --ra-custom-border: 1px;
+      --ra-custom-radius: 0px;
+    }
+
+    ${rows} { margin-bottom: 4px !important; }
+
+    ${buttons} {
+      position: relative !important;
+      overflow: hidden !important;
+      border-radius: var(--ra-custom-radius, 0px) !important;
+      color: var(--ra-custom-text, #fff5d8) !important;
+      background:
+        linear-gradient(90deg, transparent 0 8%, color-mix(in srgb, var(--ra-custom-accent) 12%, transparent) 8% 10%, transparent 10% 90%, color-mix(in srgb, var(--ra-custom-accent) 12%, transparent) 90% 92%, transparent 92%),
+        linear-gradient(145deg, color-mix(in srgb, var(--ra-custom-button) 72%, white) 0%, var(--ra-custom-button) 52%, var(--ra-custom-bg) 100%) !important;
+      border: var(--ra-custom-border, 1px) solid var(--ra-custom-accent, #d8b45a) !important;
+      box-shadow:
+        inset 0 0 0 1px #fff0b52b,
+        inset 0 -4px 0 #02081280,
+        0 2px 7px #0009,
+        0 0 var(--ra-custom-glow, 8px) color-mix(in srgb, var(--ra-custom-accent) 22%, transparent) !important;
+      text-shadow: 0 1px 2px #000 !important;
+      transition: filter .16s ease, box-shadow .16s ease, background .16s ease !important;
+    }
+
+    ${buttons}::before {
+      content: "" !important;
+      position: absolute !important;
+      inset: 0 auto 0 0 !important;
+      width: 4px !important;
+      background: linear-gradient( var(--ra-custom-text), var(--ra-custom-accent)) !important;
+      pointer-events: none !important;
+      opacity: .9 !important;
+    }
+
+    ${buttons}::after {
+      content: "" !important;
+      position: absolute !important;
+      inset: 0 !important;
+      background: linear-gradient(115deg, transparent 0 42%, #fff4c51a 50%, transparent 58% 100%) !important;
+      pointer-events: none !important;
+    }
+
+    ${buttons}:is(:hover,:focus-visible) {
+      filter: brightness(1.18) drop-shadow(0 0 5px #e8c66b99) !important;
+      box-shadow: inset 0 0 0 1px #fff2bd66, 0 0 12px #e8c66b55 !important;
+    }
+
+    ${rows} .main-menu-button-text {
+      color: var(--ra-custom-text, #f8e7b5) !important;
+      text-shadow: 0 1px 2px #000, 0 0 5px #d8b45a33 !important;
+    }
+
+    html, html.theme-dark {
+      --default-text-color: #f8f0dc !important;
+      --disabled-text-color: #a9b1bd !important;
+      --default-ui-bg-color: #10243c !important;
+      --secondary-ui-bg-color: #d8b45a !important;
+      --container-ui-bg-color: #0b1a2d !important;
+      --default-wrinkled-paper-border-color: #d8b45a !important;
+      --button-on-clear-bg-wrinkled-paper-border-color: #e8c66b !important;
+      --disabled-wrinkled-paper-border-color: #596579 !important;
+      --default-wrinkled-paper-top-color-extra: #29415d !important;
+      --shop-item-background-color: #10243c !important;
+      --shop-item-background-color-hover: #1a3553 !important;
+      --shop-item-background-color-active: #0c1d32 !important;
+      --shop-item-highlight-color: #e8c66b !important;
+      --blue-highlight-color: #e8c66b !important;
+      --items-table-bg-color: #0b1a2d !important;
+      --items-table-odd-row-color: #122943 !important;
+      --shop-skin-preview-canvas: #10243c !important;
+    }
+
+    ${themedDialogs} {
+      color: #f8f0dc !important;
+      background: linear-gradient(145deg, #142b46, #071426 75%) !important;
+      border: 1px solid #d8b45a !important;
+      border-radius: 10px !important;
+      box-shadow: inset 0 0 0 2px #d8b45a38, 0 9px 28px #000a !important;
+      scrollbar-color: #d8b45a #071426 !important;
+    }
+
+    ${themedDialogs} :is(h1,h2,h3,header,.dialogTitle,.settings-group-header) {
+      color: #ffe7a0 !important;
+      text-shadow: 0 1px 3px #0009 !important;
+    }
+
+    ${themedDialogs} button:not(.shopItem,.icon-button,.shop-color-button,:disabled) {
+      color: #fff4d2 !important;
+      background: linear-gradient(#294564, #10243c) !important;
+      border: 1px solid #d8b45a !important;
+      border-radius: 6px !important;
+      box-shadow: inset 0 0 0 1px #fff1bd22, 0 2px 3px #0006 !important;
+    }
+
+    ${themedDialogs} button:enabled:not(.shopItem,.shop-color-button):hover {
+      background: linear-gradient(#3a5875, #183452) !important;
+      filter: drop-shadow(0 0 4px #e8c66b88) !important;
+    }
+
+    ${themedDialogs} input { accent-color: #e8c66b !important; }
+
+    .shop-items-grid-view > .shopItem {
+      border: 1px solid #b58a37 !important;
+      background-color: #10243c !important;
+      --shop-item-background-color: #10243c !important;
+    }
+
+    .shop-items-grid-view > .shopItem:hover,
+    .maps-container > div:hover,
+    .shop-class-selection-item:hover {
+      filter: drop-shadow(0 0 5px #e8c66b99) !important;
+    }
+
+    .shopSkinPreview,.class-selection-image {
+      background-color: #10243c !important;
+    }
+
+    #ra-ny2027-launch {
+      display: grid !important;
+      place-items: center !important;
+      width: var(--ra-ny-square-size, 64px) !important;
+      height: var(--ra-ny-square-size, 64px) !important;
+      min-width: var(--ra-ny-square-size, 64px) !important;
+      min-height: var(--ra-ny-square-size, 64px) !important;
+      max-width: var(--ra-ny-square-size, 64px) !important;
+      max-height: var(--ra-ny-square-size, 64px) !important;
+      aspect-ratio: 1 / 1 !important;
+      box-sizing: border-box !important;
+      flex: 0 0 auto !important;
+      padding: 0 !important;
+      color: #fff0bd !important;
+      background: linear-gradient(145deg,#29415d,#09182b) !important;
+      border: var(--ra-custom-border, 1px) solid var(--ra-custom-accent, #e8c66b) !important;
+      border-radius: var(--ra-custom-radius, 0px) !important;
+      box-shadow: inset 0 0 0 2px #d8b45a33, 0 2px 7px #0008 !important;
+      cursor: pointer !important;
+    }
+
+    #ra-ny2027-launch .ra-ny-icon {
+      display: block;
+      font: 900 22px/1 system-ui,sans-serif;
+      letter-spacing: -1px;
+      text-shadow: 0 0 8px #e8c66b88;
+      pointer-events: none;
+    }
+
+    #ra-ny2027-launch .ra-ny-small {
+      display: block;
+      margin-top: 2px;
+      font: 800 8px/1.2 system-ui,sans-serif;
+      letter-spacing: 1px;
+      pointer-events: none;
+    }
+
+    #ra-ny2027-popup {
+      width: min(340px, 90vw);
+      box-sizing: border-box;
+      padding: 20px;
+      color: #fff2ce;
+      background: linear-gradient(145deg,#172f4b,#071426);
+      border: 1px solid #e8c66b;
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 2px #d8b45a35, 0 12px 35px #000b;
+      font: 14px/1.45 system-ui,sans-serif;
+    }
+
+    #ra-ny2027-popup::backdrop { background: #020712bb; }
+
+    #ra-ny2027-popup header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: #ffe7a0;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: .5px;
+    }
+
+    #ra-ny2027-popup p { color: #d8dfeb; margin: 8px 0 14px; }
+    #ra-ny2027-popup .ra-ny-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+    #ra-ny2027-popup button {
+      padding: 8px 12px;
+      color: #fff2ce;
+      background: linear-gradient(#294564,#10243c);
+      border: 1px solid #d8b45a;
+      border-radius: 6px;
+      font: 700 12px system-ui,sans-serif;
+      cursor: pointer;
+    }
+    #ra-ny2027-popup .ra-ny-year {
+      margin: 5px 0;
+      color: #ffe7a0;
+      font: 1000 42px/1 system-ui,sans-serif;
+      letter-spacing: 3px;
+      text-align: center;
+      text-shadow: 0 0 14px #e8c66b66;
+    }
+    #ra-ny2027-popup .ra-ny-sub {
+      text-align:center;
+      color:#d8b45a;
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:3px;
+    }
+
+    #ra-ny2027-popup {
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    #ra-ny2027-popup .ra-studio-section {
+      margin: 14px 0;
+      padding: 10px;
+      border: 1px solid #d8b45a55;
+      border-radius: 8px;
+      background: #06132688;
+    }
+    #ra-ny2027-popup .ra-studio-section h3 {
+      margin: 0 0 9px;
+      color: #ffe7a0;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+    }
+    #ra-ny2027-popup .ra-studio-section label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 9px 0;
+      color: #f3e6c5;
+      font-size: 12px;
+    }
+    #ra-ny2027-popup input[type="color"] {
+      width: 42px;
+      height: 28px;
+      padding: 2px;
+      border: 1px solid #d8b45a;
+      background: #071426;
+    }
+    #ra-ny2027-popup input[type="range"] { width: 48%; accent-color: #e8c66b; }
+    #ra-ny2027-popup select {
+      max-width: 52%;
+      padding: 5px;
+      color: #fff2ce;
+      background: #10243c;
+      border: 1px solid #d8b45a;
+      border-radius: 4px;
+    }
+    #ra-ny2027-popup .ra-studio-presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    #ra-ny2027-popup .ra-studio-presets button { padding: 7px 4px; font-size: 10px; }
+    #ra-ny2027-popup .ra-studio-checks label { justify-content: flex-start; }
+    #ra-ny2027-popup .ra-studio-actions {
+      display: flex; gap: 7px; flex-wrap: wrap; justify-content: center;
+    }
+    #ra-ny2027-popup .ra-studio-note {
+      text-align: center; font-size: 10px; color: #aebbd0; margin-bottom: 0;
+    }
+
+    #ra-ny2027-particles {
+      position: fixed;
+      inset: 0;
+      z-index: 800;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #ra-ny2027-particles i {
+      position: absolute;
+      top: -8px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #ffe7a0;
+      box-shadow: 0 0 6px #e8c66b;
+      opacity: .65;
+      animation: raNyFall linear infinite;
+    }
+    @keyframes raNyFall {
+      to { transform: translate3d(24px, 105vh, 0) rotate(180deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #ra-ny2027-particles { display:none !important; }
+      ${buttons} { transition:none !important; }
+    }
+  `;
+
+  const scopeStyle = document.createElement('style');
+  scopeStyle.id = 'ra-ny2027-scope-style';
+  scopeStyle.textContent = `
+    html.ra-ny-no-dialogs ${themedDialogs} { background: revert !important; border-color: revert !important; box-shadow: revert !important; color: revert !important; }
+    html.ra-ny-no-shop .shop-items-grid-view > .shopItem { border-color: revert !important; background-color: revert !important; }
+  `;
+
+  const root = document.createElement('div');
+  root.id = ROOT_ID;
+
+  const popup = document.createElement('dialog');
+  popup.id = 'ra-ny2027-popup';
+  popup.setAttribute('aria-label', 'RA New Year 2027');
+  popup.innerHTML = `
+    <header><span>RA CUSTOMIZATION STUDIO</span><button type="button" data-close aria-label="Close">×</button></header>
+    <div class="ra-ny-year">2027</div>
+    <div class="ra-ny-sub">LIVE MENU DESIGNER</div>
+
+    <section class="ra-studio-section">
+      <h3>COLOUR PRESETS</h3>
+      <div class="ra-studio-presets">
+        <button type="button" data-preset="navy">NAVY / GOLD</button>
+        <button type="button" data-preset="midnight">MIDNIGHT / CYAN</button>
+        <button type="button" data-preset="royal">ROYAL / PURPLE</button>
+        <button type="button" data-preset="crimson">CRIMSON / SILVER</button>
+      </div>
+    </section>
+
+    <section class="ra-studio-section">
+      <h3>COLOURS</h3>
+      <label>Menu background <input type="color" data-setting="bg"></label>
+      <label>Button colour <input type="color" data-setting="button"></label>
+      <label>Accent / border <input type="color" data-setting="accent"></label>
+      <label>Button text <input type="color" data-setting="text"></label>
+    </section>
+
+    <section class="ra-studio-section">
+      <h3>BUTTON DESIGN</h3>
+      <label>Shape
+        <select data-setting="shape">
+          <option value="0px">Square</option>
+          <option value="6px">Slightly rounded</option>
+          <option value="14px">Rounded</option>
+        </select>
+      </label>
+      <label>Border thickness <input type="range" min="0" max="4" step="1" data-setting="border"></label>
+      <label>Glow strength <input type="range" min="0" max="24" step="1" data-setting="glow"></label>
+    </section>
+
+    <section class="ra-studio-section">
+      <h3>PARTICLES</h3>
+      <label>Effect
+        <select data-setting="particles">
+          <option value="gold">Gold dust</option>
+          <option value="stars">Stars</option>
+          <option value="snow">Snow</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <label>Amount <input type="range" min="0" max="70" step="5" data-setting="amount"></label>
+      <label>Speed <input type="range" min="3" max="20" step="1" data-setting="speed"></label>
+    </section>
+
+    <section class="ra-studio-section ra-studio-checks">
+      <label><input type="checkbox" data-setting="dialogs"> Theme dialogs and settings</label>
+      <label><input type="checkbox" data-setting="shop"> Theme shop panels</label>
+    </section>
+
+    <div class="ra-studio-actions">
+      <button type="button" data-toggle>THEME: ON</button>
+      <button type="button" data-reset>RESET</button>
+      <button type="button" data-close>DONE</button>
+    </div>
+    <p class="ra-studio-note">Changes preview live and save automatically on this device.</p>
+  `;
+
+  const particles = document.createElement('div');
+  particles.id = 'ra-ny2027-particles';
+  particles.setAttribute('aria-hidden', 'true');
+  let settings = {
+    bg: '#071426', button: '#10243c', accent: '#e8c66b', text: '#fff5d8',
+    shape: '0px', border: 1, glow: 8, particles: 'gold', amount: 40, speed: 10,
+    dialogs: true, shop: true
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('RA-NewYear-2027-Studio') || 'null');
+    if (saved && typeof saved === 'object') settings = { ...settings, ...saved };
+  } catch (_) {}
+
+  function rebuildParticles() {
+    particles.replaceChildren();
+    if (!enabled || settings.particles === 'off') return;
+    const count = Math.max(0, Math.min(70, Number(settings.amount) || 0));
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement('i');
+      const size = settings.particles === 'snow' ? 2 + Math.random() * 3 : 1 + Math.random() * 2.5;
+      const colour = settings.particles === 'snow' ? '#ffffff' :
+        settings.particles === 'stars' ? '#bcecff' : settings.accent;
+      dot.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;opacity:${.2+Math.random()*.65};background:${colour};box-shadow:0 0 6px ${colour};animation-duration:${Math.max(3, Number(settings.speed)||10) + Math.random()*5}s;animation-delay:-${Math.random()*12}s`;
+      if (settings.particles === 'snow') dot.style.borderRadius = '2px';
+      particles.appendChild(dot);
+    }
+  }
+
+  function makeMenuButton() {
+    const row = document.createElement('div');
+    row.className = 'main-menu-button-container';
+    row.id = 'ra-ny2027-row';
+    row.innerHTML = `
+      <button id="ra-ny2027-launch" class="main-menu-button wrinkledPaper" type="button" aria-label="New Year 2027">
+        <span>
+          <span class="ra-ny-icon">2027</span>
+          <span class="ra-ny-small">NEW YEAR</span>
+        </span>
+      </button>
+      <div class="main-menu-button-text whiteBigText">New Year 2027</div>
+    `;
+    return row;
+  }
+
+  const menuButton = makeMenuButton();
+
+  function refreshMenu() {
+    const bar = document.querySelector(menu);
+    if (!bar) return;
+
+    // Find the existing Squad menu entry by its visible label.
+    const squadRow = [...bar.children].find(el => {
+      const label = el.querySelector('.main-menu-button-text');
+      return label && /\\bsquad\\b/i.test(label.textContent.trim());
+    });
+
+    if (squadRow) {
+      // Match the icon button's square footprint to the existing Squad button.
+      const squadButton = squadRow.querySelector('button.main-menu-button');
+      if (squadButton) {
+        const rect = squadButton.getBoundingClientRect();
+        const measured = Math.round(Math.min(rect.width || 64, rect.height || 64));
+        if (measured > 0) {
+          menuButton.querySelector('button').style.setProperty('--ra-ny-square-size', `${measured}px`);
+        }
+      }
+
+      // Keep our row immediately below Squad, without moving any original row.
+      if (menuButton.parentElement !== bar || menuButton.previousElementSibling !== squadRow) {
+        squadRow.after(menuButton);
+      }
+      return;
+    }
+
+    // Fallback for menu layouts where the Squad label is not present yet.
+    const installRow = [...bar.children].find(el =>
+      el.querySelector('.main-menu-button-text')?.textContent.trim().toLowerCase() === 'install'
+    );
+    if (installRow) {
+      if (menuButton.parentElement !== bar || menuButton.previousElementSibling !== installRow) {
+        installRow.after(menuButton);
+      }
+    } else if (menuButton.parentElement !== bar) {
+      bar.appendChild(menuButton);
+    }
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem('RA-NewYear-2027-Studio', JSON.stringify(settings)); } catch (_) {}
+  }
+
+  function applySettings() {
+    const html = document.documentElement;
+    html.style.setProperty('--ra-custom-bg', settings.bg);
+    html.style.setProperty('--ra-custom-button', settings.button);
+    html.style.setProperty('--ra-custom-accent', settings.accent);
+    html.style.setProperty('--ra-custom-text', settings.text);
+    html.style.setProperty('--ra-custom-radius', settings.shape);
+    html.style.setProperty('--ra-custom-border', `${settings.border}px`);
+    html.style.setProperty('--ra-custom-glow', `${settings.glow}px`);
+    html.classList.toggle('ra-ny-no-dialogs', !settings.dialogs);
+    html.classList.toggle('ra-ny-no-shop', !settings.shop);
+    const controls = popup.querySelectorAll('[data-setting]');
+    controls.forEach(control => {
+      const key = control.dataset.setting;
+      if (!(key in settings)) return;
+      if (control.type === 'checkbox') control.checked = !!settings[key];
+      else control.value = settings[key];
+    });
+    rebuildParticles();
+    saveSettings();
+  }
+
+  const presets = {
+    navy: { bg:'#071426', button:'#10243c', accent:'#e8c66b', text:'#fff5d8' },
+    midnight: { bg:'#06111f', button:'#102b43', accent:'#39d8ff', text:'#e8fbff' },
+    royal: { bg:'#100b24', button:'#251746', accent:'#bd91ff', text:'#f5eaff' },
+    crimson: { bg:'#170d15', button:'#38202b', accent:'#d9dce5', text:'#ffffff' }
+  };
+
+  popup.addEventListener('input', event => {
+    const control = event.target.closest('[data-setting]');
+    if (!control) return;
+    const key = control.dataset.setting;
+    settings[key] = control.type === 'checkbox' ? control.checked :
+      (control.type === 'range' || key === 'border' || key === 'glow' || key === 'amount' || key === 'speed'
+        ? Number(control.value) : control.value);
+    applySettings();
+  });
+  popup.addEventListener('change', event => {
+    const control = event.target.closest('[data-setting]');
+    if (!control) return;
+    const key = control.dataset.setting;
+    settings[key] = control.type === 'checkbox' ? control.checked :
+      (['border','glow','amount','speed'].includes(key) ? Number(control.value) : control.value);
+    applySettings();
+  });
+  popup.addEventListener('click', event => {
+    const preset = event.target.closest('[data-preset]');
+    if (preset) { Object.assign(settings, presets[preset.dataset.preset]); applySettings(); }
+    if (event.target.closest('[data-reset]')) {
+      settings = { bg:'#071426', button:'#10243c', accent:'#e8c66b', text:'#fff5d8',
+        shape:'0px', border:1, glow:8, particles:'gold', amount:40, speed:10, dialogs:true, shop:true };
+      applySettings();
+    }
+  });
+
+  function applyTheme(on) {
+    enabled = !!on;
+    style.disabled = !enabled;
+    particles.hidden = !enabled || settings.particles === 'off';
+    rebuildParticles();
+    try { localStorage.setItem(STORAGE_KEY, String(enabled)); } catch (_) {}
+    const toggle = popup.querySelector('[data-toggle]');
+    if (toggle) toggle.textContent = `THEME: ${enabled ? 'ON' : 'OFF'}`;
+    refreshMenu();
+  }
+
+  document.head.append(style, scopeStyle);
+  document.body.append(root, popup, particles);
+  refreshMenu();
+  applySettings();
+
+  const observer = new MutationObserver(() => refreshMenu());
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  menuButton.querySelector('button').addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof popup.showModal === 'function' && !popup.open) popup.showModal();
+    else popup.setAttribute('open', '');
+  });
+
+  popup.addEventListener('click', event => {
+    if (event.target.closest('[data-close]')) popup.close?.();
+    if (event.target.closest('[data-toggle]')) applyTheme(!enabled);
+  });
+
+  popup.addEventListener('click', event => event.stopPropagation());
+  window.addEventListener('keydown', event => {
+    if (event.altKey && event.code === 'KeyX' && !event.repeat) {
+      applyTheme(!enabled);
+    }
+    if (event.key === 'Escape' && popup.open) popup.close?.();
+  });
+
+  applyTheme(enabled);
+})();
