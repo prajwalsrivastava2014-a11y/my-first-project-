@@ -1,0 +1,291 @@
+// ==UserScript==
+// @name         Narrow One - N1 PRO Custom HUD
+// @namespace    narrow-one-mods
+// @version      1.0.0
+// @author       N1 PRO
+// @description  Native-style N1 PRO menu button with editable HUD and colour customizer
+// @match        *://narrow.one/*
+// @match        *://*.narrow.one/*
+// @match        *://narrow-one.com/*
+// @match        *://*.narrow-one.com/*
+// @match        *://staging.narrow.one/*
+// @match        *://poki.com/*/play/narrow-one*
+// @match        *://*.poki.com/*/play/narrow-one*
+// @run-at       document-idle
+// @noframes
+// @grant        none
+// ==/UserScript==
+
+(() => {
+  'use strict';
+
+  const STORE = 'n1_pro_custom_hud_v1';
+  const DEFAULTS = {
+    name: 'N1 PRO',
+    buttonColor: '#26384f',
+    buttonText: '#ffffff',
+    hudColor: '#26384f',
+    hudText: '#ffffff',
+    hudSize: 18,
+    hudVisible: true
+  };
+
+  let cfg = { ...DEFAULTS };
+  try {
+    cfg = { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(STORE)) || {}) };
+  } catch (_) {}
+
+  const $ = (tag, props = {}, parent) => {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === 'text') el.textContent = value;
+      else if (key === 'class') el.className = value;
+      else if (key === 'style') Object.assign(el.style, value);
+      else el.setAttribute(key, value);
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  };
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (_) {}
+  }
+
+  function randomSeed() {
+    return String(Math.floor(Math.random() * 99998) + 1);
+  }
+
+  // Bottom-right HUD: visible only on the player's own screen.
+  const hud = $('div', { id: 'n1pro-hud' }, document.body);
+  Object.assign(hud.style, {
+    position: 'fixed',
+    right: '12px',
+    bottom: '12px',
+    zIndex: '99999',
+    padding: '7px 12px',
+    borderRadius: '5px',
+    fontFamily: 'Arial, sans-serif',
+    fontWeight: '800',
+    pointerEvents: 'none',
+    textShadow: '0 1px 2px #0008',
+    boxShadow: '0 2px 8px #0006'
+  });
+
+  function apply() {
+    hud.textContent = cfg.name || 'N1 PRO';
+    hud.style.display = cfg.hudVisible ? 'block' : 'none';
+    hud.style.backgroundColor = cfg.hudColor;
+    hud.style.color = cfg.hudText;
+    hud.style.fontSize = `${cfg.hudSize}px`;
+
+    if (menuButton) {
+      menuButton.style.backgroundColor = cfg.buttonColor;
+      menuButton.style.color = cfg.buttonText;
+    }
+  }
+
+  let menuButton = null;
+  let dialog = null;
+  let curtain = null;
+
+  function closeDialog() {
+    curtain?.remove();
+    dialog?.remove();
+    curtain = dialog = null;
+  }
+
+  function makeSetting(labelText, input) {
+    const row = $('label', { class: 'settings-item' });
+    const label = $('div', { class: 'settings-item-text', text: labelText }, row);
+    row.appendChild(input);
+    return row;
+  }
+
+  function makeColorInput(value, onChange) {
+    const input = $('input', { type: 'color' });
+    input.value = value;
+    input.style.cssText =
+      'width:64px;height:34px;padding:2px;border:1px solid #888;border-radius:5px;';
+    input.addEventListener('input', () => onChange(input.value));
+    return input;
+  }
+
+  function openDialog() {
+    if (dialog) return;
+    if (document.pointerLockElement) document.exitPointerLock?.();
+
+    const parent = document.getElementById('gameWrapper') || document.body;
+
+    curtain = $('div', { class: 'dialogCurtain fullScreen' }, parent);
+    curtain.style.zIndex = '300';
+    curtain.addEventListener('click', closeDialog);
+
+    dialog = $('div', { class: 'dialog wrinkledPaper' }, parent);
+    dialog.style.zIndex = '301';
+    dialog.style.maxHeight = '85vh';
+    dialog.style.overflowY = 'auto';
+
+    const title = $('h2', {
+      class: 'dialogTitle blueNight',
+      text: 'N1 PRO CUSTOMIZER'
+    }, dialog);
+
+    const list = $('div', { class: 'settings-list' }, dialog);
+
+    const nameInput = $('input', { type: 'text', maxlength: '24' });
+    nameInput.value = cfg.name;
+    nameInput.style.cssText = 'width:100%;max-width:100%;';
+    list.appendChild(makeSetting('HUD Name / IGN', nameInput));
+
+    const buttonColor = makeColorInput(cfg.buttonColor, v => {
+      cfg.buttonColor = v;
+      apply();
+    });
+    list.appendChild(makeSetting('N1 PRO Button Colour', buttonColor));
+
+    const buttonText = makeColorInput(cfg.buttonText, v => {
+      cfg.buttonText = v;
+      apply();
+    });
+    list.appendChild(makeSetting('Button Text Colour', buttonText));
+
+    const hudColor = makeColorInput(cfg.hudColor, v => {
+      cfg.hudColor = v;
+      apply();
+    });
+    list.appendChild(makeSetting('HUD Background Colour', hudColor));
+
+    const hudText = makeColorInput(cfg.hudText, v => {
+      cfg.hudText = v;
+      apply();
+    });
+    list.appendChild(makeSetting('HUD Text Colour', hudText));
+
+    const size = $('input', { type: 'range', min: '10', max: '32', step: '1' });
+    size.value = String(cfg.hudSize);
+    size.addEventListener('input', () => {
+      cfg.hudSize = Number(size.value);
+      apply();
+    });
+    list.appendChild(makeSetting('HUD Text Size', size));
+
+    const visible = $('input', { type: 'checkbox' });
+    visible.checked = cfg.hudVisible;
+    visible.addEventListener('change', () => {
+      cfg.hudVisible = visible.checked;
+      apply();
+    });
+    list.appendChild(makeSetting('Show HUD', visible));
+
+    const buttons = $('div', { class: 'dialogButtonsContainer' }, dialog);
+
+    const reset = $('button', { class: 'dialog-button blueNight wrinkledPaper' }, buttons);
+    reset.appendChild($('span', { text: 'Reset' }));
+    reset.addEventListener('click', () => {
+      cfg = { ...DEFAULTS };
+      save();
+      apply();
+      closeDialog();
+      openDialog();
+    });
+
+    const saveButton = $('button', { class: 'dialog-button blueNight wrinkledPaper' }, buttons);
+    saveButton.appendChild($('span', { text: 'Save' }));
+    saveButton.addEventListener('click', () => {
+      cfg.name = nameInput.value.trim() || 'N1 PRO';
+      cfg.buttonColor = buttonColor.value;
+      cfg.buttonText = buttonText.value;
+      cfg.hudColor = hudColor.value;
+      cfg.hudText = hudText.value;
+      cfg.hudSize = Number(size.value);
+      cfg.hudVisible = visible.checked;
+      save();
+      apply();
+      closeDialog();
+    });
+
+    dialog.addEventListener('click', e => e.stopPropagation());
+  }
+
+  function getMenuButtonContainer() {
+    return document.querySelector('#mainMenu .menu-buttons-container');
+  }
+
+  function findShopContainer(menu) {
+    const items = [...menu.querySelectorAll('.main-menu-button-container')];
+    return items.find(item =>
+      (item.innerText || '').trim().toLowerCase().includes('shop')
+    ) || null;
+  }
+
+  function injectButton() {
+    const menu = getMenuButtonContainer();
+    if (!menu) return false;
+
+    const existing = menu.querySelector('[data-n1pro-button="true"]');
+    if (existing) {
+      menuButton = existing;
+      apply();
+      return true;
+    }
+
+    const container = $('div', { class: 'main-menu-button-container' });
+    container.dataset.n1proContainer = 'true';
+
+    menuButton = $('button', {
+      class: 'wrinkledPaper main-menu-button',
+      type: 'button',
+      'aria-label': 'N1 PRO Customizer',
+      'data-n1pro-button': 'true'
+    }, container);
+
+    menuButton.style.setProperty('--wrinkled-paper-seed', randomSeed());
+    menuButton.addEventListener('click', openDialog);
+
+    const icon = $('div', { class: 'buttonImage' }, menuButton);
+    // Simple custom N1 PRO badge; uses the game's existing button image slot.
+    icon.style.backgroundImage = 'none';
+    icon.style.display = 'flex';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.fontWeight = '900';
+    icon.style.fontSize = '12px';
+    icon.textContent = 'N1';
+
+    const text = $('div', {
+      class: 'main-menu-button-text whiteBigText blueNight',
+      text: 'N1 PRO'
+    }, container);
+
+    const shopContainer = findShopContainer(menu);
+    if (shopContainer) {
+      shopContainer.insertAdjacentElement('afterend', container);
+    } else {
+      // Keep it in the native menu if Shop cannot be identified.
+      const exit = menu.querySelector('.main-menu-button.exit-button')
+        ?.closest('.main-menu-button-container');
+      if (exit) menu.insertBefore(container, exit);
+      else menu.appendChild(container);
+    }
+
+    apply();
+    return true;
+  }
+
+  // Game UI can be rebuilt after loading or returning to the menu.
+  const observer = new MutationObserver(() => {
+    if (!menuButton?.isConnected) {
+      menuButton = null;
+      injectButton();
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  injectButton();
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && dialog) {
+      event.stopPropagation();
+      closeDialog();
+    }
+  }, true);
+})();
